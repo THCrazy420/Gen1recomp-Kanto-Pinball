@@ -1,0 +1,23 @@
+name: Attach verified 15.0.3 installer
+on:
+  push:
+    branches: ['dist/15.0.3']
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.repository == 'THCrazy420/Gen1recomp-Kanto-Pinball' && github.ref == 'refs/heads/dist/15.0.3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the installer and attach to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo='THCrazy420/Gen1recomp-Kanto-Pinball'
+          gh api "repos/$repo/releases/499068085" | jq -e '.draft == true and .tag_name == "15.0.3" and (.assets | length == 0)' >/dev/null
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/git/blobs/3e44918cd80449b4aa67c18da9c3b0d0f9076e0c" > 'kanto_pinball-15.0.3.zip'
+          echo 'a81a92665b07e02446953a5cf56324f350eff79c7e428c17ecbffe5acfa6a7da  kanto_pinball-15.0.3.zip' | sha256sum --check -
+          gh release upload 15.0.3 'kanto_pinball-15.0.3.zip' --repo "$repo"
+          gh api "repos/$repo/releases/499068085" | jq -e '.draft == true and .assets[0].name == "kanto_pinball-15.0.3.zip" and .assets[0].state == "uploaded" and .assets[0].digest == "sha256:a81a92665b07e02446953a5cf56324f350eff79c7e428c17ecbffe5acfa6a7da"'
